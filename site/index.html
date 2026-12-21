@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudFormation Console · Project 09</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">IaC</span>
+        <div>
+          <p class="brand-title">AWS CloudFormation Console</p>
+          <p class="brand-sub">Project 09 · Declarative Resource Provisioning</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="pill pill-neutral" id="region-pill">ap-southeast-2</span>
+        <span class="pill pill-info" id="stack-status-pill" role="status">Loading…</span>
+        <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle color theme">
+          <span id="theme-label">Light mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="preview-banner" id="preview-banner" hidden>
+    <div class="container preview-inner">
+      <p>
+        <strong>Local Preview Mode</strong> — <code>config.json</code> not found. Switch between sample states or run <code>.\scripts\lifecycle.ps1 deploy</code> for live AWS data.
+      </p>
+      <div class="segmented" role="group" aria-label="Preview template version">
+        <button type="button" class="seg-btn active" id="btn-preview-v1">Preview v1</button>
+        <button type="button" class="seg-btn" id="btn-preview-v2">Preview v2 (Updated)</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <section class="stack-hero" aria-labelledby="stack-title">
+      <div>
+        <p class="eyebrow">Provisioned Stack Overview</p>
+        <h1 id="stack-title" class="stack-title">iac-demo-stack</h1>
+        <p class="stack-meta" id="stack-meta">Loading deployment metadata…</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" id="console-stack-link" href="#" target="_blank" rel="noopener noreferrer">
+          Open Stack in AWS Console ↗
+        </a>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Key stack metrics">
+      <article class="kpi-card">
+        <p class="kpi-label">Provisioned Resources</p>
+        <p class="kpi-value" id="kpi-resources">4</p>
+        <p class="kpi-sub" id="kpi-resources-sub">2 S3 · 1 Policy · 1 DynamoDB</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Idle Cost Guardrail</p>
+        <p class="kpi-value accent-green" id="kpi-cost">$0.00</p>
+        <p class="kpi-sub" id="kpi-cost-sub">PAY_PER_REQUEST · &lt;5 GB Lifecycle</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Private Data Security</p>
+        <p class="kpi-value" id="kpi-security">AES-256</p>
+        <p class="kpi-sub" id="kpi-security-sub">All Public Access Blocked</p>
+      </article>
+      <article class="kpi-card">
+        <p class="kpi-label">Active Configuration</p>
+        <p class="kpi-value accent-amber" id="kpi-version">v1</p>
+        <p class="kpi-sub" id="kpi-version-sub">7d Expiry · TTL Off</p>
+      </article>
+    </section>
+
+    <section class="panel" aria-labelledby="verify-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="verify-heading">Live Verification &amp; Compliance Checks</h2>
+          <p class="panel-sub">Populated from real AWS CLI smoke tests, HTTP probes, and CloudFormation Drift Detection.</p>
+        </div>
+      </div>
+      <div class="verify-strip" id="verify-strip"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="arch-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="arch-heading">Interactive Architecture &amp; Template Inspector</h2>
+          <p class="panel-sub">Click any AWS resource node in the diagram to inspect its configuration and matching <code>template.yaml</code> block.</p>
+        </div>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-left">
+          <div class="svg-wrap">
+            <svg id="arch-svg" viewBox="0 0 640 360" role="img" aria-label="AWS CloudFormation stack architecture separating Public Zone and Private Zone">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-head"></path>
+                </marker>
+              </defs>
+
+              <rect x="195" y="14" width="250" height="48" rx="10" class="svg-cfn-box"></rect>
+              <text x="320" y="34" text-anchor="middle" class="svg-title">AWS CloudFormation Stack</text>
+              <text x="320" y="51" text-anchor="middle" class="svg-sub">template.yaml + params/*.json</text>
+
+              <path d="M 260 62 L 160 98" class="svg-edge" marker-end="url(#arrow)"></path>
+              <path d="M 380 62 L 475 98" class="svg-edge" marker-end="url(#arrow)"></path>
+
+              <rect x="18" y="102" width="286" height="240" rx="12" class="svg-zone svg-zone-public"></rect>
+              <text x="34" y="124" class="svg-zone-label public">PUBLIC ZONE · HTTP READ ONLY</text>
+
+              <g class="svg-node" data-res="site" tabindex="0" role="button" aria-label="Inspect SiteBucket">
+                <rect x="36" y="142" width="250" height="74" rx="10" class="svg-node-box"></rect>
+                <text x="52" y="168" class="svg-node-title">SiteBucket</text>
+                <text x="52" y="187" class="svg-node-sub">AWS::S3::Bucket · Static Website</text>
+                <text x="52" y="204" class="svg-node-meta">Serves Dashboard · HTTP 200</text>
+              </g>
+
+              <g class="svg-node" data-res="policy" tabindex="0" role="button" aria-label="Inspect SiteBucketPolicy">
+                <rect x="36" y="236" width="250" height="74" rx="10" class="svg-node-box"></rect>
+                <text x="52" y="262" class="svg-node-title">SiteBucketPolicy</text>
+                <text x="52" y="281" class="svg-node-sub">AWS::S3::BucketPolicy</text>
+                <text x="52" y="298" class="svg-node-meta">Allow s3:GetObject (Public Read)</text>
+              </g>
+
+              <rect x="336" y="102" width="286" height="240" rx="12" class="svg-zone svg-zone-private"></rect>
+              <text x="352" y="124" class="svg-zone-label private">PRIVATE ZONE · LOCKED &amp; CAPPED</text>
+
+              <g class="svg-node" data-res="data" tabindex="0" role="button" aria-label="Inspect DataBucket">
+                <rect x="354" y="142" width="250" height="74" rx="10" class="svg-node-box"></rect>
+                <text x="370" y="168" class="svg-node-title">DataBucket</text>
+                <text x="370" y="187" class="svg-node-sub">AWS::S3::Bucket · AES-256</text>
+                <text x="370" y="204" class="svg-node-meta" id="svg-data-meta">403 Blocked · Lifecycle Capped</text>
+              </g>
+
+              <g class="svg-node" data-res="table" tabindex="0" role="button" aria-label="Inspect ItemsTable">
+                <rect x="354" y="236" width="250" height="74" rx="10" class="svg-node-box"></rect>
+                <text x="370" y="262" class="svg-node-title">ItemsTable</text>
+                <text x="370" y="281" class="svg-node-sub">AWS::DynamoDB::Table</text>
+                <text x="370" y="298" class="svg-node-meta" id="svg-table-meta">PAY_PER_REQUEST · PK: pk</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="res-detail" aria-live="polite">
+            <div class="res-detail-head">
+              <strong id="res-detail-title">Select a resource node</strong>
+              <code id="res-detail-type">template.yaml</code>
+            </div>
+            <p id="res-detail-body">Click any card in the architecture diagram to highlight its exact CloudFormation definition and security/cost settings.</p>
+            <div class="tag-row" id="res-detail-tags"></div>
+          </div>
+        </div>
+
+        <div class="arch-right">
+          <div class="code-head">
+            <span>template.yaml (Resource Excerpt)</span>
+            <span class="code-pill" id="yaml-version-pill">v1</span>
+          </div>
+          <pre class="code-viewer" id="yaml-viewer" aria-label="CloudFormation template excerpt"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="diff-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="diff-heading">Stack Update Diff &amp; Change Set Audit (v1 → v2)</h2>
+          <p class="panel-sub">Both changes apply in place via a CloudFormation Change Set with zero resource replacement or data loss.</p>
+        </div>
+        <span class="pill pill-success" id="diff-badge">In-Place Update · Zero Data Loss</span>
+      </div>
+
+      <div class="diff-grid">
+        <div>
+          <h3 class="sub-heading">Parameter &amp; Resource Changes</h3>
+          <div class="diff-box" id="diff-lines"></div>
+        </div>
+
+        <div>
+          <h3 class="sub-heading">Recorded CloudFormation Change Set</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Logical ID</th>
+                  <th>Resource Type</th>
+                  <th>Action</th>
+                  <th>Replacement</th>
+                </tr>
+              </thead>
+              <tbody id="changeset-body"></tbody>
+            </table>
+          </div>
+          <p class="empty-note" id="changeset-empty" hidden>No Change Set recorded yet (stack is currently on v1). Run <code>update</code> to preview and execute the v2 Change Set.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="outputs-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="outputs-heading">Stack Outputs &amp; Direct AWS Console Links</h2>
+          <p class="panel-sub">Copy identifiers or jump directly to the live resources inside your AWS Console.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Output</th>
+              <th>Value</th>
+              <th>Details</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="outputs-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="runbook-heading">
+      <div class="panel-head">
+        <div>
+          <h2 id="runbook-heading">IaC Lifecycle Runbook</h2>
+          <p class="panel-sub">Single-command automation for validation, deployment, verification, change-set updates, drift checks, and teardown.</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Select shell">
+          <button type="button" class="seg-btn active" id="tab-ps">Windows PowerShell</button>
+          <button type="button" class="seg-btn" id="tab-sh">Linux / macOS Bash</button>
+        </div>
+      </div>
+      <ol class="runbook-grid" id="runbook-list"></ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>Hosted over HTTP on Amazon S3 Static Website Hosting · Private data stays isolated in <code>DataBucket</code> (HTTP 403).</p>
+      <p>Project 09 · AWS CloudFormation IaC</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>Copied to clipboard</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

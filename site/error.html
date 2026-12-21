@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 · Object Not Found</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="error-wrap">
+    <section class="error-card">
+      <p class="error-code">HTTP 404 · S3 STATIC WEBSITE</p>
+      <h1>Object not found</h1>
+      <p>The requested path does not exist in this CloudFormation-managed <code>SiteBucket</code>.</p>
+      <a class="btn btn-primary" href="index.html">← Return to Stack Dashboard</a>
+    </section>
+  </main>
+  <script>
+    try {
+      var t = localStorage.getItem("cfn-theme");
+      if (t) document.documentElement.setAttribute("data-theme", t);
+    } catch (_) {}
+  </script>
+</body>
+</html>
