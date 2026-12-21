@@ -10,24 +10,24 @@ Declarative, repeatable AWS infrastructure defined in **one parameterized CloudF
 
 ```mermaid
 flowchart TB
-    Dev["Developer / CLI<br/>lifecycle.ps1 · lifecycle.sh"] --> CFN["AWS CloudFormation Stack<br/>template.yaml + dev-v1 / dev-v2"]
+    Dev["Developer CLI<br/>lifecycle.ps1<br/>lifecycle.sh"] --> CFN["CloudFormation<br/>template.yaml<br/>dev-v1 / dev-v2"]
 
-    subgraph Public["Public Zone - HTTP Read Only"]
-        SB["SiteBucket (S3)<br/>Static Dashboard (index.html / error.html)"]
-        SBP["SiteBucketPolicy<br/>Allow s3:GetObject on SiteBucket/*"]
+    subgraph Public["Public Zone"]
+        SB["SiteBucket (S3)<br/>Static Dashboard"]
+        SBP["SiteBucketPolicy<br/>Public GetObject"]
         SBP -.-> SB
     end
 
-    subgraph Private["Private Zone - Locked and Cost-Capped"]
-        DB["DataBucket (S3)<br/>AES-256 · Public Access Blocked<br/>Lifecycle Expiry: 7d to 3d (under 5 GB)"]
-        DDB["ItemsTable (DynamoDB)<br/>PAY_PER_REQUEST · PK: pk<br/>TTL: Off to expires_at (v2)"]
+    subgraph Private["Private Zone"]
+        DB["DataBucket (S3)<br/>AES-256, Private<br/>Expiry: 7d to 3d"]
+        DDB["ItemsTable (DDB)<br/>PAY_PER_REQUEST<br/>TTL: Off to On"]
     end
 
     CFN --> SB
     CFN --> SBP
     CFN --> DB
     CFN --> DDB
-    Dev -.->|"verify / drift updates config.json"| SB
+    Dev -.->|"verify / drift"| SB
 ```
 
 ---
