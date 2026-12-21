@@ -1,0 +1,8 @@
+[
+  { "ParameterKey": "ProjectName", "ParameterValue": "iac-demo" },
+  { "ParameterKey": "EnvName", "ParameterValue": "dev" },
+  { "ParameterKey": "ConfigVersion", "ParameterValue": "v1" },
+  { "ParameterKey": "ExpirationDays", "ParameterValue": "7" },
+  { "ParameterKey": "EnableTtl", "ParameterValue": "false" },
+  { "ParameterKey": "EnablePublicSite", "ParameterValue": "true" }
+]

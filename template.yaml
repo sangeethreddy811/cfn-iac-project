@@ -1,0 +1,241 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Project 09 - Infrastructure-as-Code (IaC) with AWS CloudFormation.
+  Provisions a private lifecycle-capped S3 data bucket, an on-demand DynamoDB
+  table with optional TTL, and an optional public S3 static-website bucket
+  serving a live verification dashboard.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Naming & Release
+        Parameters:
+          - ProjectName
+          - EnvName
+          - ConfigVersion
+      - Label:
+          default: Storage & Database Controls
+        Parameters:
+          - ExpirationDays
+          - EnableTtl
+      - Label:
+          default: Static Dashboard Hosting
+        Parameters:
+          - EnablePublicSite
+    ParameterLabels:
+      ProjectName:
+        default: Project Prefix
+      EnvName:
+        default: Environment
+      ConfigVersion:
+        default: Configuration Version
+      ExpirationDays:
+        default: Data Bucket Expiry (Days)
+      EnableTtl:
+        default: Enable DynamoDB TTL
+      EnablePublicSite:
+        default: Deploy Public Dashboard Bucket
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: iac-demo
+    Description: Short lowercase project prefix used in resource names.
+    AllowedPattern: "^[a-z0-9][a-z0-9-]{1,19}$"
+    ConstraintDescription: 2-20 characters; lowercase letters, digits, and hyphens only.
+
+  EnvName:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - test
+      - prod
+    Description: Deployment environment label appended to resource names.
+
+  ConfigVersion:
+    Type: String
+    Default: v1
+    AllowedPattern: "^v[0-9]+(\\.[0-9]+)?$"
+    ConstraintDescription: Use a version label such as v1, v2, or v2.1.
+    Description: Configuration release tag exposed in stack outputs and dashboard.
+
+  ExpirationDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 30
+    Description: Days before objects in the private data bucket expire automatically (keeps storage under 5 GB).
+
+  EnableTtl:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Enable DynamoDB Time-to-Live (TTL) on the numeric 'expires_at' attribute (free feature).
+
+  EnablePublicSite:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Create the public S3 static-website bucket. Set to "false" if account-level public bucket policies are blocked.
+
+Conditions:
+  IsTtlEnabled: !Equals [!Ref EnableTtl, "true"]
+  IsPublicSiteEnabled: !Equals [!Ref EnablePublicSite, "true"]
+
+Resources:
+  # ---- Private data bucket (encrypted, blocked, lifecycle-capped) -----------
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub "${ProjectName}-${EnvName}-${AWS::AccountId}-${AWS::Region}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireObjects
+            Status: Enabled
+            ExpirationInDays: !Ref ExpirationDays
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvName
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ---- DynamoDB table (on-demand, optional TTL) -----------------------------
+  ItemsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TableName: !Sub "${ProjectName}-${EnvName}-items"
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification: !If
+        - IsTtlEnabled
+        - AttributeName: expires_at
+          Enabled: true
+        - !Ref AWS::NoValue
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvName
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  # ---- Optional public static-website bucket --------------------------------
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Condition: IsPublicSiteEnabled
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub "${ProjectName}-${EnvName}-site-${AWS::AccountId}-${AWS::Region}"
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: error.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvName
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: IsPublicSiteEnabled
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadForWebsite
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+
+Outputs:
+  BucketName:
+    Description: Name of the private S3 data bucket
+    Value: !Ref DataBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-BucketName"
+
+  BucketArn:
+    Description: ARN of the private S3 data bucket
+    Value: !GetAtt DataBucket.Arn
+
+  TableName:
+    Description: Name of the DynamoDB table
+    Value: !Ref ItemsTable
+    Export:
+      Name: !Sub "${AWS::StackName}-TableName"
+
+  TableArn:
+    Description: ARN of the DynamoDB table
+    Value: !GetAtt ItemsTable.Arn
+
+  SiteBucketName:
+    Condition: IsPublicSiteEnabled
+    Description: Name of the static-website bucket
+    Value: !Ref SiteBucket
+
+  WebsiteURL:
+    Condition: IsPublicSiteEnabled
+    Description: Public HTTP URL of the verification dashboard
+    Value: !GetAtt SiteBucket.WebsiteURL
+
+  ExpirationDays:
+    Description: Object expiry on the private data bucket (in days)
+    Value: !Ref ExpirationDays
+
+  TtlAttribute:
+    Description: DynamoDB TTL attribute name, or none when TTL is disabled
+    Value: !If [IsTtlEnabled, expires_at, none]
+
+  PublicSiteEnabled:
+    Description: Whether the public S3 website bucket is deployed
+    Value: !Ref EnablePublicSite
+
+  TemplateVersion:
+    Description: Configuration version applied to this stack
+    Value: !Ref ConfigVersion

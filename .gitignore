@@ -1,0 +1,19 @@
+# Generated deployment outputs (contains live AWS account ID & bucket names)
+site/config.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python / local tooling
+__pycache__/
+*.pyc
+.venv/
+
+# Temp & secrets
+*.tmp
+*.log
+.env
+.aws/
