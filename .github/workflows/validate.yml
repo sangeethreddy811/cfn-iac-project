@@ -1,0 +1,53 @@
+name: Validate IaC & Dashboard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Lint CloudFormation, Params, Scripts & Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install cfn-lint
+        run: pip install cfn-lint
+
+      - name: Lint CloudFormation template (v1 & v2 params)
+        run: |
+          cfn-lint --parameter-files params/dev-v1.json -- template.yaml
+          cfn-lint --parameter-files params/dev-v2.json -- template.yaml
+
+      - name: Validate JSON parameter files
+        run: |
+          python -m json.tool params/dev-v1.json > /dev/null
+          python -m json.tool params/dev-v2.json > /dev/null
+
+      - name: Validate Bash script syntax
+        run: bash -n scripts/lifecycle.sh
+
+      - name: Validate PowerShell script syntax
+        shell: pwsh
+        run: |
+          $errs =$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path ./scripts/lifecycle.ps1), [ref]$null, [ref]$errs
+          )
+          if ($errs.Count -gt 0) {
+            $errs \vert{} ForEach-Object { Write-Error$_.Message }
+            exit 1
+          }
+          Write-Host "PowerShell syntax check passed (0 errors)."
+
+      - name: Validate Dashboard JavaScript syntax
+        run: node --check site/app.js
