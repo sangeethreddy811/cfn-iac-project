@@ -13,10 +13,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -39,12 +39,13 @@ jobs:
       - name: Validate PowerShell script syntax
         shell: pwsh
         run: |
-          $errs =$null
-          [void][System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path ./scripts/lifecycle.ps1), [ref]$null, [ref]$errs
-          )
+          $errs = $null
+          $path = (Resolve-Path ./scripts/lifecycle.ps1).Path
+          [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errs)
           if ($errs.Count -gt 0) {
-            $errs \vert{} ForEach-Object { Write-Error$_.Message }
+            foreach ($e in $errs) {
+              Write-Error $e.Message
+            }
             exit 1
           }
           Write-Host "PowerShell syntax check passed (0 errors)."
