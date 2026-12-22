@@ -151,12 +151,3 @@ Both updates execute **in place** with zero resource recreation and zero data lo
 | **Teammate 3** | `@username3` | Cloud Console Dashboard (`site/index.html`, `style.css`, `app.js`, SVG Inspector) |
 | **Teammate 4** | `@username4` | CI/CD, Testing & Documentation (`.github/workflows/validate.yml`, `README.md`, Evidence) |
 
----
-
-## 5-Minute Live Presentation Script
-
-1. **Repository & Architecture (45s):** Open GitHub to highlight the green CI badge, Mermaid architecture diagram, and single parameterized `template.yaml`.
-2. **Validate & Deploy (60s):** Run `lifecycle.ps1 validate` and `deploy`, explaining why `DataBucket` (private/encrypted/capped) is separated from `SiteBucket` (public read-only).
-3. **Live Dashboard & Verification (60s):** Run `verify`, open the S3 `WebsiteURL`, show the 5 green checks (`HTTP 200`, `HTTP 403 Blocked`, DynamoDB `PASSED`), click the SVG nodes to sync YAML lines, and jump into the AWS Console via **Console ↗**.
-4. **In-Place Change Set & Drift (75s):** Run `update`, pause on the Change Set table (`Action: Modify`, `Replacement: False`), refresh the dashboard to show `v2` (`3d`, TTL On), then run `drift` to show `IN_SYNC`.
-5. **Clean Teardown (60s):** Run `teardown`, confirm `DELETE_COMPLETE` and Not Found checks, emphasizing cost control and repeatability.
