@@ -147,7 +147,7 @@ Both updates execute **in place** with zero resource recreation and zero data lo
 | Member | GitHub | Role & Area of Ownership |
 |---|---|---|
 | **G Sangeeth Reddy** | `@sangeethreddy811` | IaC Architecture (`template.yaml`, `params/*.json`, Conditions & Guardrails) |
-| **Teammate 2** | `@username2` | Automation & Verification (`scripts/lifecycle.ps1`, `lifecycle.sh`, Change Sets, Drift) |
-| **Teammate 3** | `@username3` | Cloud Console Dashboard (`site/index.html`, `style.css`, `app.js`, SVG Inspector) |
-| **Teammate 4** | `@username4` | CI/CD, Testing & Documentation (`.github/workflows/validate.yml`, `README.md`, Evidence) |
+| **Karthik Mukka** | `@Karthik2006-In` | Automation & Verification (`scripts/lifecycle.ps1`, `lifecycle.sh`, Change Sets, Drift) |
+| **Narayana Balaji** | `@HunterXGo` | Cloud Console Dashboard (`site/index.html`, `style.css`, `app.js`, SVG Inspector) |
+| **Jangam Saaketh** | `@Narayanabalaji004` | CI/CD, Testing & Documentation (`.github/workflows/validate.yml`, `README.md`, Evidence) |
 
